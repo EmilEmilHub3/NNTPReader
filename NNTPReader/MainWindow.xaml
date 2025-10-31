@@ -1,0 +1,142 @@
+﻿<Window x:Class="NNTPReader.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:NNTPReader"
+        mc:Ignorable="d"
+        Title="NNTP Newsreader" Height="720" Width="1200">
+
+    <Grid Margin="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="2*"/>
+        </Grid.RowDefinitions>
+
+        <!-- ===== Top connection bar (Status + Group inline to the right) ===== -->
+        <DockPanel Grid.Row="0" LastChildFill="False" Margin="0 0 0 8">
+
+            <!-- Left side: connection controls -->
+            <StackPanel Orientation="Horizontal" DockPanel.Dock="Left" Margin="0,0,8,0">
+                <TextBlock Text="Server:" VerticalAlignment="Center"/>
+                <TextBox Width="180" Height="24" Margin="6,0"
+                 Text="{Binding Server, UpdateSourceTrigger=PropertyChanged}"/>
+
+                <TextBlock Text=":" VerticalAlignment="Center" Margin="6,0,0,0"/>
+                <TextBox Width="60" Height="24" Margin="6,0" Text="{Binding Port}"/>
+
+                <CheckBox Content="TLS" Margin="6,0" IsChecked="{Binding UseTls}" VerticalAlignment="Center"/>
+
+                <TextBlock Text="User:" VerticalAlignment="Center" Margin="6,0,0,0"/>
+                <TextBox Width="180" Height="24" Margin="6,0"
+                 Text="{Binding Username, UpdateSourceTrigger=PropertyChanged}"/>
+
+                <TextBlock Text="Pass:" VerticalAlignment="Center" Margin="6,0,0,0"/>
+                <PasswordBox Width="160" Height="24" x:Name="PwdBox"/>
+
+                <Button Content="Connect" Height="24" Margin="8,0,0,0"
+                Command="{Binding ConnectCommand}"
+                Click="OnConnectClicked"/>
+
+                <Button Content="Save Settings" Height="24" Margin="6,0,0,0"
+                Command="{Binding SaveSettingsCommand}"/>
+            </StackPanel>
+
+            <!-- Right side: Status on top, Group below -->
+            <StackPanel DockPanel.Dock="Right" Orientation="Vertical" VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="Status:" VerticalAlignment="Center" Margin="12,0,6,0" FontWeight="Bold"/>
+                    <TextBlock Text="{Binding Status}" VerticalAlignment="Center"/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
+                    <TextBlock Text="Open Group:" VerticalAlignment="Center" Margin="12,0,6,0" FontWeight="Bold"/>
+                    <TextBlock Text="{Binding GroupInfo}" VerticalAlignment="Center"/>
+                </StackPanel>
+            </StackPanel>
+        </DockPanel>
+
+
+
+        <!-- Groups + Headers -->
+        <Grid Grid.Row="1">
+            <!-- Use a spacer column instead of ColumnSpacing (not available in WPF) -->
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="2*"/>
+                <ColumnDefinition Width="12"/>
+                <!-- spacer -->
+                <ColumnDefinition Width="3*"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- Groups panel -->
+            <DockPanel Grid.Column="0" Margin="0,0,12,0">
+                
+                <!-- Toolbar (search + buttons) docks to Top -->
+                <StackPanel Orientation="Horizontal" DockPanel.Dock="Top" Margin="0 0 0 6">
+                    <TextBox Width="240"
+                 Text="{Binding GroupSearch, UpdateSourceTrigger=PropertyChanged}"
+                 ToolTip="Type e.g. dk or comp.lang" />
+                    <Button Content="Search" Margin="6 0 0 0" Command="{Binding SearchGroupsCommand}"/>
+                    <Button Content="★ Add Favorite" Margin="6 0 0 0" Command="{Binding AddFavoriteGroupCommand}"/>
+                    <Button Content="★ Favorites" Margin="6 0 0 0" Command="{Binding LoadFavoriteGroupsCommand}"/>
+                </StackPanel>
+
+                <!-- This is the actual list of groups (fills the rest) -->
+                <ListBox x:Name="GroupsList"
+             ItemsSource="{Binding Groups}"
+             SelectedItem="{Binding SelectedGroup}"
+             MouseDoubleClick="GroupsList_MouseDoubleClick"/>
+            </DockPanel>
+            
+
+
+            <!-- Headers in selected group -->
+            <DockPanel Grid.Column="2">
+                <StackPanel Orientation="Horizontal" DockPanel.Dock="Top" Margin="0 0 0 6">
+                    <TextBlock Text="Show last" Margin="12 0 6 0" VerticalAlignment="Center"/>
+                    <TextBox Width="40" Text="{Binding HeaderCount}"/>
+                    <TextBlock Text="articles" Margin="6 0 12 0" VerticalAlignment="Center"/>
+                    
+                    
+                </StackPanel>
+                <ListView ItemsSource="{Binding Headers}" SelectedItem="{Binding SelectedHeader}">
+                    <ListView.View>
+                        <GridView>
+                            <GridViewColumn Header="#" DisplayMemberBinding="{Binding Number}" Width="60"/>
+                            <GridViewColumn Header="Subject" DisplayMemberBinding="{Binding Subject}" Width="420"/>
+                            <GridViewColumn Header="From" DisplayMemberBinding="{Binding From}" Width="220"/>
+                            <GridViewColumn Header="Date" DisplayMemberBinding="{Binding Date}" Width="180"/>
+                        </GridView>
+                    </ListView.View>
+                </ListView>
+            </DockPanel>
+        </Grid>
+
+        <!-- Article viewer + composer -->
+        <Grid Grid.Row="2">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="420"/>
+            </Grid.ColumnDefinitions>
+
+            <GroupBox Header="Article" Margin="0,0,12,0">
+                <ScrollViewer>
+                    <TextBox Text="{Binding ArticleText}"
+                             AcceptsReturn="True"
+                             TextWrapping="Wrap"
+                             VerticalScrollBarVisibility="Auto"/>
+                </ScrollViewer>
+            </GroupBox>
+
+            <GroupBox Grid.Column="1" Header="Compose">
+                <StackPanel>
+                    <TextBlock Text="Subject"/>
+                    <TextBox Text="{Binding ComposeSubject}"/>
+                    <TextBlock Text="Body" Margin="0 6 0 0"/>
+                    <TextBox Text="{Binding ComposeBody}" AcceptsReturn="True" Height="200" TextWrapping="Wrap"/>
+                    <Button Content="Post to Selected Group" Command="{Binding PostArticleCommand}" Margin="0 8 0 0"/>
+                </StackPanel>
+            </GroupBox>
+        </Grid>
+    </Grid>
+</Window>
